@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organic Chem Notebook | 6092 Syllabus</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8; --notebook-bg: #ffffff; --primary: #0369a1; --secondary: #0ea5e9;
+            --accent: #f59e0b; --text-main: #334155; --text-light: #64748b; --success: #16a34a;
+            --danger: #dc2626; --warning: #d97706; --line-color: #e2e8f0; --hint-bg: #fffbeb; --hint-border: #f59e0b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; padding: 2rem 1rem; min-height: 100vh; }
+        .notebook { background: var(--notebook-bg); max-width: 880px; width: 100%; border-radius: 10px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.12); overflow: hidden; position: relative; }
+        .notebook::before { content: ''; position: absolute; top: 0; bottom: 0; left: 48px; width: 2px; background-color: #ef4444; opacity: 0.3; z-index: 1; pointer-events: none; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, #0284c7 100%); color: white; padding: 1.6rem 2rem 1.6rem 68px; position: relative; z-index: 2; }
+        .header h1 { font-size: 1.75rem; margin-bottom: 0.3rem; letter-spacing: -0.3px; }
+        .header p { opacity: 0.88; font-size: 0.95rem; }
+        .progress-container { background-color: #0284c7; padding: 0.9rem 2rem 0.9rem 68px; display: flex; align-items: center; gap: 14px; position: relative; z-index: 2; }
+        .progress-bar-wrap { flex: 1; height: 8px; background: rgba(255,255,255,0.25); border-radius: 99px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: #fbbf24; border-radius: 99px; transition: width 0.5s ease; }
+        .progress-label, .score-pill { color: white; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+        .score-pill { background: rgba(255,255,255,0.2); font-weight: 700; padding: 3px 12px; border-radius: 99px; }
+        .content { padding: 2rem 2rem 2rem 68px; position: relative; z-index: 2; background-image: repeating-linear-gradient(transparent, transparent 31px, var(--line-color) 31px, var(--line-color) 32px); background-attachment: local; min-height: 420px; line-height: 32px; }
+        .badge { display: inline-flex; align-items: center; gap: 6px; background-color: var(--secondary); color: white; padding: 3px 12px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; margin-bottom: 14px; text-transform: uppercase; }
+        .timer-badge { display: inline-flex; align-items: center; background: var(--accent); color: white; padding: 3px 10px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; }
+        .timer-badge.warning { background: #ef4444; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.65;} }
+        .scenario { display: block; font-size: 1.05rem; font-weight: 600; color: var(--primary); margin-bottom: 18px; background: white; line-height: 1.6; }
+        .interactive-area { background: rgba(255,255,255,0.92); border: 1px solid var(--line-color); padding: 20px 22px; border-radius: 8px; margin-top: 12px; line-height: 2; }
+        .interactive-area p.instruction { font-size: 0.88rem; color: var(--text-light); margin-bottom: 12px; font-style: italic; line-height: 1.4; }
+        select, input[type="text"] { font-size: 0.95rem; padding: 4px 10px; margin: 0 4px; border: 2px solid var(--secondary); border-radius: 5px; background-color: #f8fafc; color: var(--primary); font-weight: 600; outline: none; cursor: pointer; }
+        input[type="text"] { width: 130px; cursor: text; }
+        select:focus, input[type="text"]:focus { border-color: var(--accent); background: #fffef7; }
+        .ans-correct { border-color: var(--success) !important; background-color: #dcfce7 !important; color: #166534 !important; }
+        .ans-wrong { border-color: var(--danger) !important; background-color: #fee2e2 !important; color: #991b1b !important; }
+        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+        .checkbox-label { display: flex; align-items: center; background: #f1f5f9; padding: 10px 14px; border-radius: 7px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; line-height: 1.3; font-size: 0.95rem; }
+        .checkbox-label:hover:not(.lbl-locked) { background: #e2e8f0; border-color: var(--secondary); }
+        .checkbox-label.lbl-selected { border-color: var(--secondary); background: #e0f2fe; }
+        .checkbox-label.lbl-correct { border-color: var(--success) !important; background: #dcfce7 !important; }
+        .checkbox-label.lbl-wrong { border-color: var(--danger) !important; background: #fee2e2 !important; }
+        .checkbox-label.lbl-missed { border-color: var(--warning) !important; background: #fef3c7 !important; }
+        .checkbox-label.lbl-locked { cursor: default; }
+        .checkbox-label input { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; }
+        .attempt-tracker { display: flex; gap: 6px; margin-top: 14px; align-items: center; }
+        .attempt-dot { width: 13px; height: 13px; border-radius: 50%; background: #cbd5e1; transition: background 0.3s, transform 0.2s; }
+        .attempt-dot.dot-wrong { background: var(--danger); transform: scale(1.1); }
+        .attempt-dot.dot-right { background: var(--success); transform: scale(1.1); }
+        .attempt-label { font-size: 0.78rem; color: var(--text-light); margin-right: 4px; }
+        .hint-box { background: var(--hint-bg); border-left: 4px solid var(--hint-border); padding: 12px 16px; border-radius: 0 7px 7px 0; margin-top: 14px; font-size: 0.9rem; color: #92400e; display: none; line-height: 1.5; }
+        .hint-box.show { display: block; animation: slideDown 0.3s ease; }
+        .btn-row { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; align-items: center; }
+        .btn { background-color: var(--primary); color: white; border: none; padding: 10px 26px; font-size: 1rem; border-radius: 7px; cursor: pointer; font-weight: 600; transition: all 0.25s; }
+        .btn:hover:not(:disabled) { background-color: #0284c7; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-hint { background: transparent; color: var(--warning); border: 2px solid var(--warning); padding: 8px 18px; font-size: 0.9rem; border-radius: 7px; cursor: pointer; font-weight: 600; }
+        .btn-hint:hover:not(:disabled) { background: var(--hint-bg); }
+        .feedback { margin-top: 18px; padding: 15px 18px; border-radius: 7px; font-weight: 500; display: none; line-height: 1.6; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .feedback.show { display: block; animation: slideDown 0.3s ease; }
+        .feedback.correct { border-left: 5px solid var(--success); background-color: #dcfce7; color: #166534; }
+        .feedback.incorrect { border-left: 5px solid var(--danger); background-color: #fee2e2; color: #991b1b; }
+        .feedback.revealed { border-left: 5px solid #6366f1; background-color: #eef2ff; color: #3730a3; }
+        .end-screen { text-align: center; padding: 50px 20px; animation: slideDown 0.5s ease; }
+        .end-screen h2 { color: var(--primary); font-size: 2rem; margin-bottom: 10px; }
+        .score-display { font-size: 3rem; font-weight: 800; color: var(--accent); margin: 16px 0; }
+        .chem-formula { font-family: "Courier New", Courier, monospace; font-weight: bold; font-size: 1.02em; }
+    </style>
+</head>
+<body>
+
+<div class="notebook">
+    <div class="header">
+        <h1>🔬 Organic Chem Case Files</h1>
+        <p>O-Level 6092 · 10-Question Drill (From a 60-Case Master Bank)</p>
+    </div>
+    <div class="progress-container">
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-label" id="progress-label">Case 1 / 10</span>
+        <span class="score-pill" id="score-pill">Score: 0</span>
+    </div>
+    <div class="content" id="app-content"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   MASTER QUESTION BANK (60 Questions)
+════════════════════════════════════════════ */
+const masterBank = [
+    // --- ALKANES (1-5) ---
+    { type: "input", category: "Alkanes", scenario: "An alkane molecule contains 14 hydrogen atoms.", question: "What is the molecular formula of this alkane?", correctAnswer: "C6H14", hint: "The general formula for an alkane is CnH2n+2.", feedback: "If 2n + 2 = 14, then 2n = 12, so n = 6. The formula is C₆H₁₄ (hexane)." },
+    { type: "multi-select", category: "Alkanes", scenario: "Methane reacts with chlorine gas. Select ALL true statements regarding this reaction.", options: ["It is an addition reaction", "It requires UV light", "A substitution reaction occurs", "Hydrogen gas is produced", "Hydrogen chloride is produced"], correctAnswers: [1, 2, 4], hint: "Alkanes are saturated, so they substitute rather than add. What is the inorganic byproduct?", feedback: "Substitution occurs, requiring UV light for activation energy. The products are chloromethane and hydrogen chloride (HCl) gas, not H₂." },
+    { type: "cloze", category: "Alkanes", scenario: "Fractional distillation separates crude oil into fractions based on boiling points.", text: "As the carbon chain length of an alkane increases, its boiling point [dropdown1] and its viscosity [dropdown2]. The fraction with the shortest chains is used for [dropdown3].", dropdowns: { dropdown1: ["increases", "decreases", "remains the same"], dropdown2: ["increases", "decreases", "remains the same"], dropdown3: ["lubricating oil", "making roads", "heating and cooking (petroleum gas)"] }, correctAnswers: { dropdown1: "increases", dropdown2: "increases", dropdown3: "heating and cooking (petroleum gas)" }, hint: "Larger molecules have stronger intermolecular forces.", feedback: "Larger alkanes have higher boiling points and are thicker (more viscous). Short chains like petroleum gas are highly volatile and used for fuel." },
+    { type: "input", category: "Alkanes", scenario: "Complete combustion of a hydrocarbon produces only carbon dioxide and water.", question: "How many moles of oxygen molecules (O₂) are required to completely combust 1 mole of propane (C₃H₈)?", correctAnswer: "5", hint: "Write the balanced equation: C₃H₈ + xO₂ -> yCO₂ + zH₂O", feedback: "C₃H₈ + 5O₂ -> 3CO₂ + 4H₂O. Therefore, 5 moles of O₂ are required." },
+    { type: "multi-select", category: "Alkanes", scenario: "Identify the defining characteristics of a homologous series.", options: ["Same general formula", "Same empirical formula", "Same physical properties", "Gradual change in physical properties", "Same chemical properties"], correctAnswers: [0, 3, 4], hint: "Do ethanol and propanol have the same boiling point? Do they react the same way?", feedback: "A homologous series shares a general formula and similar chemical properties (due to the functional group), but physical properties show a gradual trend." },
+    
+    // --- ALKENES (6-10) ---
+    { type: "input", category: "Alkenes", scenario: "A molecule of octane (C₈H₁₈) is catalytically cracked to produce one molecule of butane (C₄H₁₀) and one molecule of an alkene.", question: "What is the molecular formula of the alkene produced?", correctAnswer: "C4H8", hint: "Use conservation of mass. Subtract the atoms of butane from octane.", feedback: "C₈H₁₈ -> C₄H₁₀ + C₄H₈. The alkene is butene." },
+    { type: "cloze", category: "Alkenes", scenario: "Vegetable oils are liquids at room temperature because they contain multiple C=C double bonds.", text: "To manufacture solid margarine, the vegetable oil undergoes [dropdown1] with [dropdown2] gas. The essential catalyst for this industrial process is finely divided [dropdown3].", dropdowns: { dropdown1: ["hydration", "hydrogenation", "halogenation"], dropdown2: ["steam", "hydrogen", "oxygen"], dropdown3: ["iron", "nickel", "phosphoric acid"] }, correctAnswers: { dropdown1: "hydrogenation", dropdown2: "hydrogen", dropdown3: "nickel" }, hint: "We are turning unsaturated double bonds into saturated single bonds.", feedback: "Margarine is made by adding hydrogen (hydrogenation) across the C=C bonds using a nickel catalyst at high temperature." },
+    { type: "multi-select", category: "Alkenes", scenario: "Select ALL the conditions required to convert ethene into ethanol in industry.", options: ["Concentrated Sulfuric Acid", "Phosphoric(V) acid catalyst", "300°C", "Yeast", "60 atm pressure"], correctAnswers: [1, 2, 4], hint: "This is the direct hydration of an alkene, not fermentation.", feedback: "Direct hydration requires steam, a phosphoric(V) acid catalyst, 300°C, and 60 atm." },
+    { type: "input", category: "Alkenes", scenario: "Ethene reacts with aqueous bromine.", question: "What is the molecular formula of the product formed?", correctAnswer: "C2H4Br2", hint: "It is an addition reaction. All atoms combine into one molecule.", feedback: "Ethene (C₂H₄) + Br₂ -> 1,2-dibromoethane (C₂H₄Br₂)." },
+    { type: "cloze", category: "Alkenes", scenario: "Distinguishing between saturated and unsaturated hydrocarbons.", text: "When aqueous bromine is added to an alkene, the solution turns from [dropdown1] to [dropdown2]. This happens because the alkene undergoes an [dropdown3] reaction.", dropdowns: { dropdown1: ["colorless", "reddish-brown", "purple"], dropdown2: ["colorless", "reddish-brown", "purple"], dropdown3: ["addition", "substitution", "oxidation"] }, correctAnswers: { dropdown1: "reddish-brown", dropdown2: "colorless", dropdown3: "addition" }, hint: "Bromine water has a distinct color that disappears when it reacts with double bonds.", feedback: "Bromine water is reddish-brown and turns colorless upon addition across the C=C double bond." },
+
+    // --- ALCOHOLS (11-15) ---
+    { type: "cloze", category: "Alcohols", scenario: "Ethanol can be produced via fermentation of glucose.", text: "Fermentation requires the presence of [dropdown1] to provide enzymes. The reaction must be kept at a temperature of around [dropdown2] and in the [dropdown3] of oxygen to prevent oxidation to ethanoic acid.", dropdowns: { dropdown1: ["bacteria", "yeast", "phosphoric acid"], dropdown2: ["37°C", "100°C", "300°C"], dropdown3: ["presence", "absence"] }, correctAnswers: { dropdown1: "yeast", dropdown2: "37°C", dropdown3: "absence" }, hint: "Think about biological conditions. High heat would denature the enzymes.", feedback: "Yeast provides zymase for fermentation, requiring an optimum temperature of ~37°C and anaerobic conditions (absence of oxygen)." },
+    { type: "multi-select", category: "Alcohols", scenario: "Propanol is heated with acidified potassium manganate(VII). Select ALL correct observations and deductions.", options: ["The solution turns from purple to colorless", "The solution turns from orange to green", "An addition reaction occurs", "Oxidation occurs", "Propanoic acid is formed"], correctAnswers: [0, 3, 4], hint: "KMnO4 is a strong oxidizing agent. What color is it initially?", feedback: "Acidified KMnO₄ is purple and turns colorless when it oxidizes an alcohol to a carboxylic acid (propanoic acid)." },
+    { type: "input", category: "Alcohols", scenario: "A straight-chain alcohol has 4 carbon atoms.", question: "What is its molecular formula?", correctAnswer: "C4H9OH", hint: "The general formula for an alcohol is CnH2n+1OH. Alternatively, write C4H10O.", feedback: "For n=4, the formula is C₄H₉OH (or C₄H₁₀O, representing butanol)." },
+    { type: "cloze", category: "Alcohols", scenario: "Combustion of alcohols.", text: "Alcohols are highly flammable. When ethanol burns completely in a plentiful supply of air, it undergoes an [dropdown1] reaction, releasing heat energy. The gas produced turns limewater [dropdown2].", dropdowns: { dropdown1: ["endothermic", "exothermic", "addition"], dropdown2: ["red", "colorless", "milky"] }, correctAnswers: { dropdown1: "exothermic", dropdown2: "milky" }, hint: "Burning fuels releases heat. What gas is produced by complete combustion of organic fuels?", feedback: "Combustion is exothermic. The CO₂ produced forms a white precipitate (turns milky) in limewater." },
+    { type: "input", category: "Alcohols", scenario: "Glucose (C₆H₁₂O₆) ferments to produce ethanol and carbon dioxide.", question: "How many moles of ethanol are produced from 1 mole of glucose?", correctAnswer: "2", hint: "Balance: C₆H₁₂O₆ -> x C₂H₅OH + y CO₂", feedback: "C₆H₁₂O₆ -> 2 C₂H₅OH + 2 CO₂. Two moles of ethanol are produced." },
+
+    // --- CARBOXYLIC ACIDS (16-20) ---
+    { type: "multi-select", category: "Carboxylic Acids", scenario: "Ethanoic acid is a typical weak acid. Which of the following will react with ethanoic acid?", options: ["Magnesium ribbon", "Sodium hydroxide", "Calcium carbonate", "Copper metal", "Sodium chloride"], correctAnswers: [0, 1, 2], hint: "Acids react with reactive metals, bases, and carbonates. Is Copper reactive enough?", feedback: "Ethanoic acid reacts with Mg (releasing H₂), NaOH (neutralization), and CaCO₃ (releasing CO₂). Copper is below hydrogen in the reactivity series." },
+    { type: "cloze", category: "Carboxylic Acids", scenario: "Formation of ethanoic acid in the environment.", text: "If a bottle of wine (containing ethanol) is left open to the air, it turns sour. This is because [dropdown1] in the air act as a catalyst for the [dropdown2] of ethanol into ethanoic acid by atmospheric [dropdown3].", dropdowns: { dropdown1: ["bacteria", "yeast", "enzymes"], dropdown2: ["reduction", "oxidation", "fermentation"], dropdown3: ["nitrogen", "oxygen", "carbon dioxide"] }, correctAnswers: { dropdown1: "bacteria", dropdown2: "oxidation", dropdown3: "oxygen" }, hint: "Why does wine turn to vinegar? It reacts with the air, facilitated by microorganisms.", feedback: "Airborne bacteria catalyze the oxidation of ethanol by atmospheric oxygen, forming ethanoic acid." },
+    { type: "input", category: "Carboxylic Acids", scenario: "Ethanoic acid reacts with sodium carbonate.", question: "What is the formula of the organic salt produced? (Use standard notation, e.g., CH3COONa)", correctAnswer: "CH3COONa", hint: "The H in the -COOH group is replaced by the metal ion.", feedback: "The salt is sodium ethanoate, CH₃COONa." },
+    { type: "cloze", category: "Carboxylic Acids", scenario: "Acid strength.", text: "Carboxylic acids are [dropdown1] acids because they [dropdown2] ionize in water. This means a 1.0 mol/dm³ solution of ethanoic acid will have a pH [dropdown3] than a 1.0 mol/dm³ solution of hydrochloric acid.", dropdowns: { dropdown1: ["strong", "weak"], dropdown2: ["fully", "partially"], dropdown3: ["higher", "lower", "equal to"] }, correctAnswers: { dropdown1: "weak", dropdown2: "partially", dropdown3: "higher" }, hint: "Fewer H+ ions mean a less acidic (higher) pH.", feedback: "They are weak acids that partially dissociate, resulting in a lower concentration of H⁺ ions and a higher pH compared to strong acids." },
+    { type: "input", category: "Carboxylic Acids", scenario: "An organic acid has the formula C₃H₇COOH.", question: "What is the IUPAC name of this acid?", correctAnswer: "butanoic acid", hint: "Count ALL the carbon atoms in the molecule, including the one in the functional group.", feedback: "It contains 4 carbon atoms in total (3 in the alkyl chain + 1 in the carboxyl group), so it is butanoic acid." },
+
+    // --- ESTERS (21-25) ---
+    { type: "cloze", category: "Esters", scenario: "Esterification reaction conditions.", text: "An ester is formed by heating a mixture of a carboxylic acid and an [dropdown1]. The reaction requires a catalyst, typically a few drops of concentrated [dropdown2]. This is an example of a [dropdown3] reaction because water is also formed.", dropdowns: { dropdown1: ["alkene", "alcohol", "alkane"], dropdown2: ["hydrochloric acid", "sulfuric acid", "nitric acid"], dropdown3: ["addition", "condensation", "redox"] }, correctAnswers: { dropdown1: "alcohol", dropdown2: "sulfuric acid", dropdown3: "condensation" }, hint: "Two molecules join and a small molecule (water) is removed.", feedback: "Esterification involves an alcohol and a carboxylic acid, catalyzed by conc. sulfuric acid. It is a condensation reaction as water is eliminated." },
+    { type: "input", category: "Esters", scenario: "Propanol reacts with ethanoic acid.", question: "What is the name of the ester formed?", correctAnswer: "propyl ethanoate", hint: "The alcohol part becomes the 'alkyl' prefix, the acid part becomes the 'oate' suffix.", feedback: "Propanol gives the 'propyl' part, and ethanoic acid gives the 'ethanoate' part -> propyl ethanoate." },
+    { type: "multi-select", category: "Esters", scenario: "Select ALL common uses of esters.", options: ["Artificial food flavorings", "Industrial solvents", "Making Margarine", "Perfumes", "Car battery acid"], correctAnswers: [0, 1, 3], hint: "Esters are known for being volatile and having sweet/fruity smells.", feedback: "Due to their sweet smells and volatility, esters are used in flavorings, perfumes, and as solvents (like ethyl ethanoate in nail polish remover)." },
+    { type: "cloze", category: "Esters", scenario: "Structural identification of an ester.", text: "The structural formula of an ester is CH₃CH₂COOCH₃. The acid used to make this ester was [dropdown1] and the alcohol used was [dropdown2].", dropdowns: { dropdown1: ["ethanoic acid", "propanoic acid", "butanoic acid"], dropdown2: ["methanol", "ethanol", "propanol"] }, correctAnswers: { dropdown1: "propanoic acid", dropdown2: "methanol" }, hint: "Split the molecule at the C-O single bond. The part with the C=O came from the acid.", feedback: "The CH₃CH₂COO- part has 3 carbons (propanoic acid). The -CH₃ part attached to the single oxygen came from methanol (1 carbon)." },
+    { type: "input", category: "Esters", scenario: "Ethyl butanoate is an ester with a pineapple flavor.", question: "How many carbon atoms are in one molecule of ethyl butanoate?", correctAnswer: "6", hint: "Ethyl = 2 carbons. Butanoate = 4 carbons.", feedback: "Ethyl (2) + Butanoate (4) = 6 total carbon atoms." },
+
+    // --- MACROMOLECULES (POLYMERS) (26-30) ---
+    { type: "cloze", category: "Macromolecules", scenario: "Poly(ethene) is a common plastic.", text: "Poly(ethene) is formed by [dropdown1] polymerization. The monomer, ethene, contains a carbon-carbon [dropdown2] bond. During polymerization, the polymer chain grows, and the final plastic is an example of a [dropdown3] polymer.", dropdowns: { dropdown1: ["addition", "condensation"], dropdown2: ["single", "double", "triple"], dropdown3: ["synthetic", "natural"] }, correctAnswers: { dropdown1: "addition", dropdown2: "double", dropdown3: "synthetic" }, hint: "Alkenes undergo this specific type of polymerization.", feedback: "Ethene has a C=C double bond, allowing it to undergo addition polymerization to form synthetic poly(ethene)." },
+    { type: "multi-select", category: "Macromolecules", scenario: "Which of the following are true about condensation polymerization?", options: ["It requires monomers with C=C double bonds", "A small molecule, like water, is eliminated", "It forms polymers like Terylene and Nylon", "It requires only one type of functional group", "The polymer mass is less than the total mass of the monomers"], correctAnswers: [1, 2, 4], hint: "Conservation of mass applies, but what happens to the byproducts?", feedback: "Monomers must have two reactive functional groups (e.g., -OH, -COOH, -NH₂). As water is eliminated, the mass of the resulting polymer chain is less than the initial monomers combined." },
+    { type: "cloze", category: "Macromolecules", scenario: "Terylene is a common fabric.", text: "Terylene is a [dropdown1]. It is formed by reacting a dicarboxylic acid with a [dropdown2]. The linkage holding the monomers together is exactly the same linkage found in a simple [dropdown3].", dropdowns: { dropdown1: ["polyamide", "polyester", "polyalkene"], dropdown2: ["diamine", "diol", "diene"], dropdown3: ["ester", "amide", "alkane"] }, correctAnswers: { dropdown1: "polyester", dropdown2: "diol", dropdown3: "ester" }, hint: "Terylene is made of acid and alcohol monomers.", feedback: "Terylene is a polyester formed from a dicarboxylic acid and a diol, joined by ester linkages (-COO-)." },
+    { type: "input", category: "Macromolecules", scenario: "Nylon is a synthetic polyamide.", question: "What small molecule is produced as a byproduct when the amide linkage is formed in Nylon?", correctAnswer: "H2O", hint: "The -COOH group loses -OH and the -NH2 group loses -H.", feedback: "Water (H₂O) is eliminated during the condensation reaction." },
+    { type: "multi-select", category: "Macromolecules", scenario: "Environmental issues of plastics.", options: ["They are non-biodegradable", "They produce toxic gases when incinerated", "They rapidly decompose in landfills", "They can choke marine life", "They are made from renewable resources"], correctAnswers: [0, 1, 3], hint: "Most synthetic plastics are derived from crude oil.", feedback: "Plastics are non-biodegradable, harm marine life, and release toxic gases (like CO or HCl if they contain chlorine) when burned. They are made from non-renewable crude oil." },
+
+    // --- MIXED DEDUCTION & HIGHER ORDER (31-40) ---
+    { type: "input", category: "Deduction", scenario: "Hydrocarbon W decolourises aqueous bromine. It has a molar mass of 56 g/mol. (Ar: C=12, H=1).", question: "What is the molecular formula of W?", correctAnswer: "C4H8", hint: "It must be an alkene (CnH2n). Solve: 12n + 2n = 56.", feedback: "14n = 56, so n = 4. The alkene is butene, C₄H₈." },
+    { type: "cloze", category: "Deduction", scenario: "Compound Y has the formula C₃H₆O₂. It reacts with sodium to produce hydrogen gas, but does NOT react with sodium carbonate.", text: "Since Y does not react with a carbonate, it cannot be a [dropdown1]. However, reacting with sodium indicates the presence of an [dropdown2] group. Given the oxygen count, Y could be an organic molecule that contains both a carbonyl (C=O) and a hydroxyl group, but for O-Level syllabus, the closest match lacking acidic properties but having oxygens is an [dropdown3].", dropdowns: { dropdown1: ["alcohol", "carboxylic acid", "alkene"], dropdown2: ["-OH", "-COOH", "-C=C-"], dropdown3: ["ester", "alkane", "alkene"] }, correctAnswers: { dropdown1: "carboxylic acid", dropdown2: "-OH", dropdown3: "ester" }, hint: "If it's C3H6O2 but not an acid, what other homologous series has two oxygens?", feedback: "It is not a carboxylic acid. While the sodium reaction implies an -OH, in basic syllabus bounds, isomers of acids are esters (which don't react with Na, making this a trick question on functional groups!). Y is an ester." },
+    { type: "multi-select", category: "Deduction", scenario: "Which of the following compounds can be oxidized to form a carboxylic acid?", options: ["Ethanol", "Methane", "Propan-1-ol", "Ethene", "Ethanoic acid"], correctAnswers: [0, 2], hint: "Only primary alcohols undergo this specific oxidation.", feedback: "Primary alcohols like ethanol and propan-1-ol can be oxidized to carboxylic acids." },
+    { type: "input", category: "Stoichiometry", scenario: "Calculate the relative molecular mass (Mr) of ethyl propanoate. (Ar: C=12, H=1, O=16).", question: "Enter the integer value:", correctAnswer: "102", hint: "Formula: C2H5COOC2H5. Count total atoms: C5 H10 O2.", feedback: "Total atoms: C₅H₁₀O₂. (5*12) + (10*1) + (2*16) = 60 + 10 + 32 = 102." },
+    { type: "cloze", category: "Reactions", scenario: "A student adds magnesium to a beaker of propanoic acid.", text: "The reaction is [dropdown1] than the reaction between magnesium and hydrochloric acid. The gas evolved will extinguish a lighted splint with a [dropdown2] sound. The salt formed is called magnesium [dropdown3].", dropdowns: { dropdown1: ["faster", "slower"], dropdown2: ["pop", "hiss", "relighting"], dropdown3: ["propanoate", "propoxide", "chloride"] }, correctAnswers: { dropdown1: "slower", dropdown2: "pop", dropdown3: "propanoate" }, hint: "Propanoic is a weak acid. What is the test for Hydrogen gas?", feedback: "Weak acids react slower. Hydrogen gas produces a 'pop' sound. The salt is magnesium propanoate." },
+    { type: "multi-select", category: "Isomerism", scenario: "Which of the following statements about isomers are correct?", options: ["They have the same molecular formula", "They have different structural formulae", "They always belong to the same homologous series", "They have identical physical properties", "Butane has 2 isomers"], correctAnswers: [0, 1, 4], hint: "Can isomers be from different families? (e.g., Alkenes and Cycloalkanes). Do branched isomers boil at the same temp?", feedback: "Isomers share a molecular formula but differ structurally. They can be from different families (e.g., esters and acids) and have different physical properties (branched isomers have lower boiling points)." },
+    { type: "input", category: "Macromolecules", scenario: "An addition polymer has the repeating unit -[CH2-CH(CH3)]-.", question: "What is the molecular formula of the monomer?", correctAnswer: "C3H6", hint: "Restore the double bond between the two main chain carbons.", feedback: "The monomer is propene, CH₂=CH(CH₃), which has the formula C₃H₆." },
+    { type: "cloze", category: "Cracking", scenario: "Industrial cracking is vital for the petrochemical industry.", text: "Cracking converts long-chain fractions with [dropdown1] demand into short-chain alkanes and [dropdown2], which have [dropdown3] demand. It requires high temperatures and a catalyst, typically [dropdown4] or silicon dioxide.", dropdowns: { dropdown1: ["high", "low"], dropdown2: ["alkenes", "alcohols", "polymers"], dropdown3: ["high", "low"], dropdown4: ["iron", "aluminum oxide", "nickel"] }, correctAnswers: { dropdown1: "low", dropdown2: "alkenes", dropdown3: "high", dropdown4: "aluminum oxide" }, hint: "We crack heavy, thick oils to make useful fuels and chemical feedstocks. The catalysts are specific metal oxides.", feedback: "Low-demand heavy fractions are cracked into high-demand short alkanes (fuels) and alkenes (for plastics) using aluminum oxide (Al₂O₃) or silicon dioxide (SiO₂) as a catalyst." },
+    { type: "multi-select", category: "Homologous Series", scenario: "Identify the compounds that are saturated.", options: ["C2H6", "C3H6", "C4H10", "C2H4Br2", "Poly(ethene)"], correctAnswers: [0, 2, 3, 4], hint: "Saturated means NO carbon-carbon double or triple bonds.", feedback: "Alkanes (C₂H₆, C₄H₁₀) are saturated. The product of bromination (C₂H₄Br₂) has only single bonds. Poly(ethene) has only single bonds because the C=C bond opened during polymerization." },
+    { type: "input", category: "Deduction", scenario: "Gas X is an unsaturated hydrocarbon. 1 mole of X reacts exactly with 1 mole of steam to form 1 mole of an alcohol weighing 60g.", question: "What is the chemical formula of Gas X?", correctAnswer: "C3H6", hint: "Mr of the alcohol is 60. General formula for alcohol is CnH2n+2O. (14n + 18 = 60). Find the corresponding alkene.", feedback: "Alcohol Mr = 60. 14n + 18 = 60 -> 14n = 42 -> n=3. The alcohol is propanol. Gas X is propene (C₃H₆)." },
+
+    // --- MACROMOLECULES: CRACKING & ADDITION (41-42) ---
+    { type: "cloze", category: "Cracking & Plastics", scenario: "The journey from crude oil to plastic bags involves multiple industrial stages.", text: "Heavy petroleum fractions undergo catalytic [dropdown1] to produce short-chain [dropdown2], such as ethene. Because they contain a carbon-carbon double bond, these molecules act as [dropdown3] and undergo [dropdown4] polymerization to form plastics.", dropdowns: { dropdown1: ["distillation", "cracking", "fermentation"], dropdown2: ["alkanes", "alkenes", "alcohols"], dropdown3: ["polymers", "monomers", "isomers"], dropdown4: ["addition", "condensation"] }, correctAnswers: { dropdown1: "cracking", dropdown2: "alkenes", dropdown3: "monomers", dropdown4: "addition" }, hint: "We break down large useless molecules into small unsaturated ones, which are then linked together.", feedback: "Catalytic cracking produces alkenes. These unsaturated molecules are the starting monomers for addition polymerization." },
+    { type: "input", category: "Addition Polymers", scenario: "Propene (C₃H₆) is polymerized at high temperature and pressure to form poly(propene).", question: "How many carbon-carbon DOUBLE bonds are present in one repeating unit of poly(propene)?", correctAnswer: "0", hint: "Think about what happens to the double bond during the polymerization process.", feedback: "Zero! During addition polymerization, the C=C double bond opens up to form single bonds with adjacent monomers. The resulting polymer chain is fully saturated." },
+
+    // --- MACROMOLECULES: CONDENSATION (43-44) ---
+    { type: "multi-select", category: "Condensation Polymers", scenario: "Select ALL true statements regarding condensation polymerization.", options: ["It requires monomers with C=C double bonds.", "A small molecule is eliminated during the reaction.", "Terylene and Nylon are examples of condensation polymers.", "It only requires one type of functional group to work.", "The mass of the final polymer is less than the total mass of the reacting monomers."], correctAnswers: [1, 2, 4], hint: "Conservation of mass applies, but consider what happens to the 'small molecule' that is eliminated.", feedback: "Unlike addition, condensation polymerization eliminates a small molecule (like water). Therefore, the polymer mass is less than the original monomers. Nylon (polyamide) and Terylene (polyester) are classic examples." },
+    { type: "input", category: "Condensation Polymers", scenario: "A synthetic polyamide is formed from a diamine and a dicarboxylic acid.", question: "What is the chemical formula of the small molecule eliminated when the amide linkage is formed?", correctAnswer: "H2O", hint: "The acid group loses an -OH and the amine group loses an -H.", feedback: "Water (H₂O) is eliminated. This is why it is called a condensation reaction." },
+
+    // --- POLLUTION & RECYCLING (45-47) ---
+    { type: "multi-select", category: "Pollution", scenario: "Most synthetic plastics are non-biodegradable. Identify ALL the correct environmental consequences of their disposal.", options: ["Burying them in landfills enriches the soil nutrients.", "Incinerating plastics can release toxic gases like carbon monoxide and hydrogen chloride.", "They are rapidly broken down by bacteria in the ocean.", "They accumulate in landfills, taking up valuable land space.", "Marine animals can ingest them, leading to suffocation or starvation."], correctAnswers: [1, 3, 4], hint: "Non-biodegradable means bacteria and fungi CANNOT break them down naturally.", feedback: "Plastics do not break down, so they fill up landfills and harm marine life. Burning them (especially PVC) releases toxic gases. They provide absolutely no nutrients to soil." },
+    { type: "cloze", category: "Recycling", scenario: "Recycling is one method to manage plastic waste, but it comes with economic and logistical challenges.", text: "Recycling plastics is highly beneficial because it conserves finite [dropdown1] reserves. However, a major challenge is that plastics must first be [dropdown2] by type before melting. Because of this labor-intensive step, recycling can sometimes be [dropdown3] than manufacturing brand new plastic.", dropdowns: { dropdown1: ["metal ore", "crude oil", "timber"], dropdown2: ["burned", "sorted", "chemically dissolved"], dropdown3: ["cheaper", "more expensive", "faster"] }, correctAnswers: { dropdown1: "crude oil", dropdown2: "sorted", dropdown3: "more expensive" }, hint: "What is the raw material for most plastics? Why isn't everything recycled automatically?", feedback: "Plastics originate from crude oil. Sorting different polymer types (PET, PVC, HDPE) is labor-intensive and costly, making recycling sometimes more expensive than creating virgin plastic." },
+    { type: "input", category: "Pollution", scenario: "Poly(chloroethene), commonly known as PVC, is burned in an incinerator.", question: "Besides carbon dioxide and water, what toxic acidic gas is primarily produced? (Give the chemical formula)", correctAnswer: "HCl", hint: "Look at the name of the monomer: chloroethene. What gas is formed from hydrogen and chlorine?", feedback: "Hydrogen chloride (HCl) gas is produced, which is highly toxic and contributes to acid rain when dissolved in the atmosphere." },
+
+    // --- HOMOLOGOUS SERIES & TRENDS (48-50) ---
+    { type: "cloze", category: "Homologous Series", scenario: "As we move down the alkane homologous series, the carbon chain length increases.", text: "This increase in molecular size causes the intermolecular forces to become [dropdown1]. As a result, the boiling point [dropdown2], the liquid becomes [dropdown3] viscous, and it becomes [dropdown4] flammable.", dropdowns: { dropdown1: ["stronger", "weaker"], dropdown2: ["increases", "decreases"], dropdown3: ["more", "less"], dropdown4: ["more", "less"] }, correctAnswers: { dropdown1: "stronger", dropdown2: "increases", dropdown3: "more", dropdown4: "less" }, hint: "Larger molecules stick together more strongly. Are thick, heavy oils easy to ignite?", feedback: "Larger molecules have stronger intermolecular forces, leading to higher boiling points, higher viscosity (thicker), and lower flammability." },
+    { type: "input", category: "Homologous Series", scenario: "An unknown homologous series has the general formula CnH2n+1OH.", question: "What is the name of this homologous series?", correctAnswer: "Alcohols", hint: "Look at the functional group -OH.", feedback: "The -OH group indicates it belongs to the Alcohols (or alkanols)." },
+    { type: "multi-select", category: "Homologous Series", scenario: "Which of the following characteristics remain CONSTANT for all members within the SAME homologous series?", options: ["Empirical formula", "General formula", "Boiling point", "Functional group", "Density"], correctAnswers: [1, 3], hint: "Physical properties change, but chemical identity is maintained.", feedback: "Members share the same general formula and functional group. Physical properties (boiling point, density) change gradually, and empirical formulas vary between members." },
+
+    // --- POLYMER CALCULATIONS (51-53) ---
+    { type: "input", category: "Polymer Calculations", scenario: "A specific polymer chain of poly(ethene) has a relative molecular mass (Mr) of 14,000.", question: "Given that the monomer ethene (C₂H₄) has an Mr of 28, how many repeating units are in this polymer chain?", correctAnswer: "500", hint: "Divide the total mass by the mass of one monomer unit.", feedback: "14000 ÷ 28 = 500 repeating units." },
+    { type: "input", category: "Polymer Calculations", scenario: "Poly(ethene) is a long chain alkane-like molecule formed from ethene (C₂H₄).", question: "What is the empirical formula of poly(ethene)?", correctAnswer: "CH2", hint: "Simplify the ratio of Carbon to Hydrogen in the repeating unit -[CH2-CH2]-.", feedback: "The repeating unit is -CH2-CH2-, which simplifies to an empirical formula of CH₂." },
+    { type: "input", category: "Polymer Calculations", scenario: "Two molecules of the amino acid glycine (H₂N-CH₂-COOH, Mr = 75) condense to form a dipeptide (a dimer).", question: "What is the relative molecular mass (Mr) of the resulting dipeptide?", correctAnswer: "132", hint: "Mass of 2 monomers MINUS the mass of the water molecule eliminated (H₂O = 18).", feedback: "(75 × 2) - 18 = 150 - 18 = 132." },
+
+    // --- NATURAL VS SYNTHETIC POLYMERS (54-58) ---
+    { type: "cloze", category: "Natural Polyamides", scenario: "Proteins are essential macromolecules found in all living things.", text: "Proteins are naturally occurring [dropdown1]. They are formed via the condensation polymerization of [dropdown2] monomers. The linkage connecting these monomers is called a [dropdown3] linkage, which is chemically identical to the linkage found in synthetic [dropdown4].", dropdowns: { dropdown1: ["polyamides", "polyesters", "polyalkenes"], dropdown2: ["glucose", "amino acids", "fatty acids"], dropdown3: ["ester", "amide", "glycosidic"], dropdown4: ["Terylene", "Nylon", "Poly(ethene)"] }, correctAnswers: { dropdown1: "polyamides", dropdown2: "amino acids", dropdown3: "amide", dropdown4: "Nylon" }, hint: "Think about meat and muscle tissue. What are they made of?", feedback: "Proteins are natural polyamides made from amino acids. They contain amide (or peptide) linkages, exactly like synthetic Nylon." },
+    { type: "multi-select", category: "Natural Polyesters", scenario: "Fats and oils are natural macromolecules. Select ALL true statements regarding them.", options: ["They are natural polyesters.", "They are formed by addition polymerization.", "They contain ester linkages.", "They can be broken down by hydrolysis.", "They are made entirely of glucose monomers."], correctAnswers: [0, 2, 3], hint: "Fats are made from glycerol and fatty acids combining and releasing water.", feedback: "Fats are natural polyesters (containing ester linkages). They are formed by condensation and can be broken down back into monomers via hydrolysis." },
+    { type: "cloze", category: "Comparing Polymers", scenario: "Matching natural and synthetic polymers by their linkages.", text: "Synthetic polymers are designed to mimic natural ones. For example, [dropdown1] is a synthetic polyester used in clothing, mirroring natural [dropdown2]. Similarly, [dropdown3] is a synthetic polyamide used for ropes and fabrics, mirroring natural [dropdown4].", dropdowns: { dropdown1: ["Nylon", "Terylene"], dropdown2: ["proteins", "fats", "carbohydrates"], dropdown3: ["Nylon", "Terylene"], dropdown4: ["proteins", "fats", "carbohydrates"] }, correctAnswers: { dropdown1: "Terylene", dropdown2: "fats", dropdown3: "Nylon", dropdown4: "proteins" }, hint: "Terylene = Polyester. Nylon = Polyamide.", feedback: "Terylene is a polyester (like fats). Nylon is a polyamide (like proteins)." },
+    { type: "cloze", category: "Hydrolysis", scenario: "Complex natural and synthetic polyesters can be broken down in the laboratory.", text: "The chemical breakdown of a polymer into its monomers using water is called [dropdown1]. In the lab, this process is usually sped up by boiling the polymer with an [dropdown2] catalyst.", dropdowns: { dropdown1: ["hydration", "hydrolysis", "hydrogenation"], dropdown2: ["acid", "alkali", "alkane"] }, correctAnswers: { dropdown1: "hydrolysis", dropdown2: "acid" }, hint: "Lysis means 'to split'. What type of catalyst is commonly used to hydrolyze plastics like Terylene in the syllabus?", feedback: "Hydrolysis splits polymers back into monomers. For plastics in the 6092 syllabus, this is typically done using heat and an acid catalyst." },
+    { type: "cloze", category: "Carbohydrates", scenario: "Carbohydrates provide energy for living organisms.", text: "Starch and cellulose are natural complex carbohydrates. They are formed by the [dropdown1] polymerization of simple sugar monomers like [dropdown2]. When starch is fully hydrolyzed, it yields [dropdown3].", dropdowns: { dropdown1: ["addition", "condensation"], dropdown2: ["amino acids", "glucose", "glycerol"], dropdown3: ["water", "glucose", "carbon dioxide"] }, correctAnswers: { dropdown1: "condensation", dropdown2: "glucose", dropdown3: "glucose" }, hint: "Sugars lose water molecules to link together.", feedback: "Starch is formed by the condensation polymerization of glucose. Hydrolysis breaks it back down into glucose." },
+
+    // --- ADVANCED / LINKED CONCEPTS (59-60) ---
+    { type: "multi-select", category: "Polymer Industry", scenario: "Why is the catalytic cracking of crude oil fractions absolutely essential for the plastics industry?", options: ["It provides the heat needed for polymerization.", "Crude oil naturally contains very few alkenes.", "Addition polymerization requires unsaturated monomers.", "Cracking turns useless plastics back into fuel.", "It produces water needed for condensation polymers."], correctAnswers: [1, 2], hint: "What does crude oil mostly consist of? (Alkanes). What do we need to make poly(ethene)? (Alkenes).", feedback: "Crude oil is mostly saturated alkanes. Cracking is required to produce the unsaturated alkenes (like ethene and propene) that serve as monomers for addition polymerization." },
+    { type: "input", category: "Pollution", scenario: "When plastics are burned in an incinerator without a sufficient supply of oxygen, incomplete combustion occurs.", question: "Name the highly toxic, colorless, and odorless gas produced that binds irreversibly to hemoglobin in the blood. (Give the chemical formula)", correctAnswer: "CO", hint: "It is an oxide of carbon, but not carbon dioxide.", feedback: "Carbon monoxide (CO) is produced during incomplete combustion." }
+];
+
+/* ════════════════════════════════════════════
+   RANDOMIZATION ENGINE & STATE
+════════════════════════════════════════════ */
+let questions = [];
+
+function initSession() {
+    let shuffled = [...masterBank];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    questions = shuffled.slice(0, 10);
+}
+
+const MAX_ATTEMPTS   = 3;
+const TIMER_SECONDS  = 180; // Increased to 3 mins for calculation questions
+
+let currentIndex = 0;
+let score        = 0;
+let attemptsUsed = 0;
+let hintShown    = false;
+let answered     = false;
+let timerID      = null;
+let timeLeft     = TIMER_SECONDS;
+
+const appContent = document.getElementById('app-content');
+
+/* ════════════════════════════════════════════
+   CORE LOGIC & RENDER
+════════════════════════════════════════════ */
+function updateProgress() {
+    const total = questions.length;
+    const done  = Math.min(currentIndex, total);
+    const pct   = (done / total) * 100;
+    document.getElementById('progress-fill').style.width  = pct + '%';
+    document.getElementById('progress-label').textContent = done < total ? `Case ${done + 1} / ${total}` : `All Cases Complete`;
+    document.getElementById('score-pill').textContent     = `Score: ${score}`;
+}
+
+function startTimer() {
+    clearInterval(timerID);
+    timeLeft = TIMER_SECONDS;
+    tickTimer();
+    timerID  = setInterval(tickTimer, 1000);
+}
+
+function tickTimer() {
+    const el = document.getElementById('timer-badge');
+    if (!el) { clearInterval(timerID); return; }
+    const m = String(Math.floor(timeLeft / 60)).padStart(2,'0');
+    const s = String(timeLeft % 60).padStart(2,'0');
+    el.textContent = `⏱ ${m}:${s}`;
+    el.className   = 'timer-badge' + (timeLeft <= 15 ? ' warning' : '');
+    if (timeLeft <= 0) {
+        clearInterval(timerID);
+        if (!answered) onTimeExpired();
+        return;
+    }
+    timeLeft--; 
+}
+
+function onTimeExpired() {
+    answered = true; lockInputs(); applyRevealStyles();
+    showFeedback('revealed', '⏰ <strong>Time\'s up!</strong> The correct answers are highlighted.');
+    transitionToNext();
+}
+
+function renderQuestion() {
+    answered = false; attemptsUsed = 0; hintShown = false;
+    const q = questions[currentIndex];
+    updateProgress();
+
+    let html = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+        <span class="badge">📋 Category: ${q.category}</span>
+        <span class="timer-badge" id="timer-badge">⏱ --:--</span>
+      </div><br><span class="scenario">${q.scenario}</span>
+    `;
+
+    if (q.type === 'multi-select') html += buildMultiSelect(q);
+    else if (q.type === 'cloze') html += buildCloze(q);
+    else if (q.type === 'input') html += buildInput(q);
+
+    html += `
+      <div class="attempt-tracker">
+        <span class="attempt-label">Attempts:</span>
+        ${[0,1,2].map(i => `<span class="attempt-dot" id="dot-${i}"></span>`).join('')}
+      </div>
+      <div class="hint-box" id="hint-box"><strong>💡 Hint:</strong> ${q.hint}</div>
+      <div class="btn-row">
+        <button class="btn" id="submit-btn" onclick="checkAnswer()">Verify Conclusion</button>
+        <button class="btn-hint" id="hint-btn" onclick="showHint()" disabled>💡 Hint</button>
+      </div>
+      <div class="feedback" id="feedback-box"></div>
+    `;
+
+    appContent.innerHTML = html;
+    startTimer();
+}
+
+function buildMultiSelect(q) {
+    let html = `<div class="interactive-area"><p class="instruction">Select ALL options that apply.</p><div class="checkbox-grid">`;
+    q.options.forEach((opt, i) => {
+        html += `<label class="checkbox-label" id="lbl-${i}"><input type="checkbox" id="chk-${i}" value="${i}" onchange="toggleSelected(${i})"> ${opt}</label>`;
+    });
+    return html + `</div></div>`;
+}
+
+function buildCloze(q) {
+    let text = q.text;
+    for (const key in q.dropdowns) {
+        let sel = `<select id="${key}"><option value="" disabled selected>— select —</option>`;
+        q.dropdowns[key].forEach(opt => sel += `<option value="${opt}">${opt}</option>`);
+        text = text.replace(`[${key}]`, sel + `</select>`);
+    }
+    return `<div class="interactive-area">${text}</div>`;
+}
+
+function buildInput(q) {
+    return `<div class="interactive-area"><label style="font-weight:600;display:block;margin-bottom:8px;">${q.question}</label>
+      <span style="font-size:0.85rem;color:var(--text-light);">Type answer exactly (e.g. C2H6 or 500)</span><br><br>
+      Answer: <input type="text" id="text-input" autocomplete="off" onkeydown="if(event.key==='Enter' && !answered) checkAnswer()"></div>`;
+}
+
+function toggleSelected(i) {
+    const lbl = document.getElementById(`lbl-${i}`), chk = document.getElementById(`chk-${i}`);
+    if (lbl && chk) lbl.classList.toggle('lbl-selected', chk.checked);
+}
+
+function showHint() {
+    if (hintShown) return;
+    hintShown = true;
+    document.getElementById('hint-box').classList.add('show');
+    const btn = document.getElementById('hint-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '💡 Hint shown'; }
+}
+
+function showFeedback(type, msg) {
+    const fb = document.getElementById('feedback-box');
+    fb.className = `feedback ${type} show`;
+    fb.innerHTML = msg;
+}
+
+function updateDot(idx, state) {
+    const d = document.getElementById(`dot-${idx}`);
+    if (d) d.className = `attempt-dot ${state}`;
+}
+
+function lockInputs() {
+    const q = questions[currentIndex];
+    if (q.type === 'multi-select') {
+        q.options.forEach((_,i) => {
+            if(document.getElementById(`chk-${i}`)) document.getElementById(`chk-${i}`).disabled = true;
+            if(document.getElementById(`lbl-${i}`)) document.getElementById(`lbl-${i}`).classList.add('lbl-locked');
+        });
+    } else if (q.type === 'cloze') {
+        for (const key in q.dropdowns) if(document.getElementById(key)) document.getElementById(key).disabled = true;
+    } else if (q.type === 'input') {
+        if(document.getElementById('text-input')) document.getElementById('text-input').disabled = true;
+    }
+    if(document.getElementById('submit-btn')) document.getElementById('submit-btn').disabled = true;
+    if(document.getElementById('hint-btn')) document.getElementById('hint-btn').disabled = true;
+}
+
+function applyRevealStyles() {
+    const q = questions[currentIndex];
+    if (q.type === 'multi-select') {
+        q.options.forEach((_, i) => {
+            const lbl = document.getElementById(`lbl-${i}`), chk = document.getElementById(`chk-${i}`);
+            if (!lbl || !chk) return;
+            const shouldCheck = q.correctAnswers.includes(i), didCheck = chk.checked;
+            lbl.classList.remove('lbl-selected');
+            if (shouldCheck && didCheck) lbl.classList.add('lbl-correct');
+            else if (!shouldCheck && didCheck) lbl.classList.add('lbl-wrong');
+            else if (shouldCheck && !didCheck) lbl.classList.add('lbl-missed');
+        });
+    } else if (q.type === 'cloze') {
+        for (const key in q.correctAnswers) {
+            const el = document.getElementById(key);
+            if (!el) continue;
+            const correct = el.value === q.correctAnswers[key];
+            el.classList.add(correct ? 'ans-correct' : 'ans-wrong');
+        }
+    } else if (q.type === 'input') {
+        const el = document.getElementById('text-input');
+        if (!el) return;
+        const correct = normalise(el.value) === normalise(q.correctAnswer);
+        el.classList.add(correct ? 'ans-correct' : 'ans-wrong');
+        if (!correct) el.value = q.correctAnswer;
+    }
+}
+
+function normalise(str) { return str.replace(/\s+/g,'').toUpperCase(); }
+
+function checkAnswer() {
+    if (answered) return;
+    const q = questions[currentIndex];
+    let isCorrect = false, errorMsg = '';
+
+    if (q.type === 'multi-select') {
+        const selected = [];
+        q.options.forEach((_,i) => { if (document.getElementById(`chk-${i}`)?.checked) selected.push(i); });
+        if (selected.length === 0) return showFeedback('incorrect', '<strong>⚠ No selection:</strong> Please tick at least one option.');
+        isCorrect = JSON.stringify([...selected].sort()) === JSON.stringify([...q.correctAnswers].sort());
+        if (!isCorrect) errorMsg = 'Your selection is incomplete or incorrect.';
+    } else if (q.type === 'cloze') {
+        const blank = Object.keys(q.correctAnswers).find(k => !document.getElementById(k)?.value);
+        if (blank) return showFeedback('incorrect', '<strong>⚠ Incomplete:</strong> Fill all blanks.');
+        isCorrect = true;
+        for (const key in q.correctAnswers) {
+            if (document.getElementById(key).value !== q.correctAnswers[key]) { isCorrect = false; break; }
+        }
+        if (!isCorrect) errorMsg = 'One or more blanks are incorrect.';
+    } else if (q.type === 'input') {
+        const raw = (document.getElementById('text-input')?.value || '').trim();
+        if (!raw) return showFeedback('incorrect', '<strong>⚠ Empty answer.</strong>');
+        isCorrect = normalise(raw) === normalise(q.correctAnswer);
+        if (!isCorrect) errorMsg = 'Incorrect value or formula.';
+    }
+
+    attemptsUsed++;
+    updateDot(attemptsUsed - 1, isCorrect ? 'dot-right' : 'dot-wrong');
+
+    if (isCorrect) {
+        clearInterval(timerID); answered = true;
+        const pts = Math.max(1, MAX_ATTEMPTS + 1 - attemptsUsed);
+        score += pts; updateProgress(); lockInputs(); applyRevealStyles();
+        showFeedback('correct', `<strong>✅ Deduction Verified! (+${pts} pts)</strong><br>${q.feedback}`);
+        transitionToNext();
+    } else if (attemptsUsed < MAX_ATTEMPTS) {
+        showFeedback('incorrect', `<strong>❌ Analysis Failed (Attempt ${attemptsUsed} / ${MAX_ATTEMPTS}):</strong><br>${errorMsg}`);
+        const hb = document.getElementById('hint-btn'); if (hb) hb.disabled = false;
+    } else {
+        clearInterval(timerID); answered = true; lockInputs(); applyRevealStyles();
+        showFeedback('revealed', `<strong>🔍 Maximum attempts reached.</strong><br><br>${q.feedback}`);
+        transitionToNext();
+    }
+}
+
+function transitionToNext() {
+    const sb = document.getElementById('submit-btn');
+    if (!sb) return;
+    sb.disabled = false;
+    sb.textContent = currentIndex + 1 < questions.length ? 'Next Case ➔' : 'See Results 🏁';
+    sb.onclick = advanceQuestion;
+    const hb = document.getElementById('hint-btn'); if (hb) hb.style.display = 'none';
+}
+
+function advanceQuestion() {
+    clearInterval(timerID); currentIndex++;
+    if (currentIndex < questions.length) renderQuestion(); else showEndScreen();
+}
+
+function showEndScreen() {
+    updateProgress(); clearInterval(timerID);
+    const maxScore = questions.length * MAX_ATTEMPTS;
+    const pct = Math.round((score / maxScore) * 100);
+    appContent.innerHTML = `
+      <div class="end-screen">
+        <h2>Investigation Complete</h2>
+        <div class="score-display">${score} / ${maxScore}</div>
+        <p>Accuracy: ${pct}%</p>
+        <button class="btn" style="margin-top:20px;" onclick="restartQuiz()">🔄 Generate 10 New Cases</button>
+      </div>`;
+}
+
+function restartQuiz() {
+    currentIndex = 0; score = 0;
+    initSession(); 
+    renderQuestion();
+}
+
+/* ════════════════════════════════════════════
+   INIT SESSION
+════════════════════════════════════════════ */
+initSession();
+renderQuestion();
+</script>
+</body>
+</html>
